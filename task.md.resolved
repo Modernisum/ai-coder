@@ -1,0 +1,54 @@
+# Phase 1: AI IDE Backend Foundation
+
+## 1. PostgreSQL + pgvector Setup
+- [x] SQLx migration SQL written with all 3 tables
+  - [x] `projects` table migration
+  - [x] `documents` table migration (with `file_hash` for SHA-256 diff guard)
+  - [x] `chunks` table (with `embedding vector(384)` & `fts_vector TSVECTOR`)
+  - [x] HNSW index on `embedding` column
+  - [x] GIN index on `fts_vector` column
+  - [x] Auto-trigger to compute `fts_vector` on INSERT/UPDATE
+- [x] Create `ai_coder` PostgreSQL database (Recovered password: `1234`)
+- [ ] Run `cargo sqlx migrate run` (Currently verifying via `cargo run`)
+
+## 2. Redis Setup
+- [x] `deadpool-redis` pool configured ([src/db/redis_client.rs](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/db/redis_client.rs))
+- [x] Active state Hash: `workspace:{project_id}:active_state` (set on every chat call)
+- [x] Chat History List: `user:{user_id}:chat:{session_id}` (LPUSH + LTRIM to 20 msgs)
+- [x] Rate Limiting: `ratelimit:user:{user_id}` counter with 1-hour window
+- [x] 24-hour TTL on all keys via `EXPIRE`
+
+## 3. Rust Axum Server Initialization
+- [x] Cargo project created (`ai-coder-backend/`)
+- [x] Directory structure: `src/db/`, `src/routes/`, `src/handlers/`, `src/models/`
+- [x] [AppState](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/db/mod.rs#10-14) with `Arc<PgPool>` + `Arc<RedisPool>` via `.with_state()`
+- [x] CORS: `tower-http` CorsLayer (allow all origins in dev)
+- [x] `cargo check` passes ✅
+- [x] Endpoint stubs implemented:
+  - [x] `POST /api/init-workspace` — upserts project in DB
+  - [x] `POST /api/sync-file` — SHA-256 hash check + document upsert
+  - [x] `POST /api/chat` — Redis state + history + rate limiting wired
+  - [x] `GET /ws/stream` — WebSocket upgrade handler ready
+
+# Phase 2: Micro-Level Deep Dive
+
+## 4. File System Scanner (The Intelligent Crawler)
+- [ ] Add `ignore` crate and setup `WalkBuilder`
+- [ ] Implement asynchronous directory crawling (`tokio::fs`)
+- [ ] Integrate SHA-256 hashing to skip unchanged files
+
+## 5. AST Parsing via Tree-sitter (The Semantic Engine)
+- [ ] Add `tree-sitter`, `tree-sitter-rust`, `tree-sitter-typescript`, `tree-sitter-python` crates
+- [ ] Write language-specific S-Expression queries (e.g., [(function_item) @chunk](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/db/mod.rs#16-21))
+- [ ] Prepend contextual metadata (`File: {path} | Lines: {start}-{end}\n`) to chunks
+
+## 6. Embedding Generation (Text to Math)
+- [ ] Add `fastembed` crate for local ONNX-based embeddings
+- [ ] Initialize BGE-small-en-v1.5 or `nomic-embed-text` local model
+- [ ] Implement 32-64 chunk batch processing for high throughput
+- [ ] Ensure output embeddings are floating-point arrays of length 384 (normalized)
+
+## 7. Postgres Upsert & Worker Queue
+- [ ] Setup `tokio::sync::mpsc` channel for indexing jobs
+- [ ] Spawn 4-8 parallel consumer workers for parsing/embedding
+- [ ] Wrap Postgres insertion in transactional `tx` (`ON CONFLICT` delete/insert chunks)

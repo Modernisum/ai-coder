@@ -1,0 +1,48 @@
+# Phase 2: AI IDE Backend — The Micro-Level Deep Dive
+
+The goal of this phase is to build the intelligent parsing and embedding engine that processes source code into semantic vectors for the DeepSeek LLM. This phase focuses on speed, accuracy, and structural understanding of the code.
+
+## Proposed Implementation
+
+### 1. File System Scanner (The Intelligent Crawler)
+We will implement a fast, non-blocking file scanner that respects Git rules and uses our SHA-256 database guard.
+- **Task 1.1**: Utilize the `ignore` crate (`ignore::WalkBuilder`) to traverse the workspace. This automatically skips `.gitignore` files, `node_modules`, and binaries.
+- **Task 1.2**: For each discovered file, use `tokio::fs::read_to_string` to read non-blockingly. Compute the `sha2` hash and compare it to the `documents` table via our [sync_file](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/handlers/mod.rs#58-131) logic. Unchanged files are skipped completely to save compute.
+
+### 2. AST Parsing via Tree-sitter (The Semantic Engine)
+Instead of arbitrary line-splitting, we will break code into logical units (functions, structs, impls).
+- **Task 2.1**: Integrate `tree-sitter` along with language-specific parsers (`tree-sitter-rust`, `tree-sitter-typescript`, `tree-sitter-python`).
+- **Task 2.2**: Implement S-Expression Queries. For example, in Rust:
+  ```scheme
+  (function_item) @chunk
+  (impl_item) @chunk
+  (struct_item) @chunk
+  ```
+- **Task 2.3**: Inject Contextual Metadata. prepend metadata to each chunk before embedding:
+  `File: {file_path} | Lines: {start}-{end}\n{actual_code}`
+
+### 3. Embedding Generation (Text to Math)
+To keep the tool private and cost-effective, we will generate vectors locally.
+- **Task 3.1**: Implement local embeddings using the `fastembed` crate (which wraps ONNX runtime) or `candle`. We will default to a fast model like `bge-small-en-v1.5` or `nomic-embed-text` (384 dimensions).
+- **Task 3.2**: Implement batch processing. Collect chunks into arrays of 32 or 64 to embed them simultaneously, maximizing CPU/GPU throughput.
+- **Task 3.3**: Ensure vectors are normalized before insertion to optimize PostgreSQL cosine similarity searches.
+
+### 4. Postgres Upsert & Worker Queue (Closing the Loop)
+To prevent the Axum server from crashing during massive workspace imports.
+- **Task 4.1**: Setup a `tokio::sync::mpsc` channel. The `/api/init-workspace` or scanner will push file paths to this queue. Create a pool of 4-8 background worker tasks that consume from this queue.
+- **Task 4.2**: Use `sqlx` transactions (`tx`). For each processed file:
+  1. Update `documents` hash.
+  2. Delete old `chunks` for that document.
+  3. Insert new `chunks` with their computed `embedding` vectors.
+  If any step fails, the transaction rolls back gracefully.
+
+## Verification Plan
+
+### Automated Checks
+- `cargo check` to ensure all new crates (`ignore`, `tree-sitter`, `fastembed`, etc.) compile safely with Tokio.
+
+### Manual Verification
+- Trigger a workspace scan on a sample Rust project.
+- Verify through `psql` that the `documents` table is populated.
+- Verify the `chunks` table contains discrete AST functions with metadata headers and normalized 384-dimensional vectors.
+- Test re-scanning to confirm the SHA-256 hash guard skips unchanged files.

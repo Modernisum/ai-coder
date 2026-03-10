@@ -1,0 +1,8 @@
+target/
+node_modules/
+dist/
+.env
+.vscode/
+build/
+*.log
+.fastembed_cache/

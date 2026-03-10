@@ -1,0 +1,63 @@
+[package]
+name = "ai_coder_backend"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# === Async Runtime ===
+tokio = { version = "1", features = ["full"] }
+
+# === Web Framework ===
+axum = { version = "0.7", features = ["ws", "macros", "tokio"] }
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+tower = { version = "0.4" }
+
+# === Database (PostgreSQL + pgvector) ===
+sqlx = { version = "0.8.6", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "migrate"] }
+
+# === Redis ===
+deadpool-redis = { version = "0.14" }
+redis = { version = "0.24", features = ["tokio-comp"] }
+
+# === Serialization ===
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# === IDs & Crypto ===
+uuid = { version = "1", features = ["v4", "serde"] }
+sha2 = "0.10"
+hex = "0.4"
+
+# === Error Handling ===
+anyhow = "1"
+thiserror = "1"
+
+# === Env & Config ===
+dotenvy = "0.15"
+
+# === Logging & Tracing ===
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# === HTTP Client (for DeepSeek API) ===
+reqwest = { version = "0.12", features = ["json", "stream"] }
+
+# === Futures & Streams ===
+futures-util = "0.3"
+async-stream = "0.3"
+tokio-stream = "0.1"
+ignore = "0.4.25"
+fastembed = "5.12.0"
+tree-sitter = "0.26.6"
+tree-sitter-rust = "0.24.0"
+tree-sitter-typescript = "0.23.2"
+tree-sitter-python = "0.25.0"
+streaming-iterator = "0.1"
+pgvector = { version = "0.4.1", features = ["sqlx"] }
+tiktoken-rs = "0.5"
+futures = "0.3.32"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

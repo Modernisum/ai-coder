@@ -1,0 +1,67 @@
+{
+  "name": "ai-coder-extension",
+  "displayName": "AI Coder",
+  "description": "DeepSeek-powered AI IDE assistant for Modernisum (backend in Rust).",
+  "version": "0.0.1",
+  "publisher": "modernisum",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:aiCoder.chatView",
+    "onCommand:aiCoder.openChat",
+    "onCommand:aiCoder.captureTerminalError"
+  ],
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "aiCoder.chatView",
+          "name": "AI Coder"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "aiCoder.openChat",
+        "title": "AI Coder: Focus Chat"
+      },
+      {
+        "command": "aiCoder.captureTerminalError",
+        "title": "AI Coder: Capture Terminal Error"
+      },
+      {
+        "command": "aiCoder.applyLastAnswer",
+        "title": "AI Coder: Apply Last AI Answer"
+      },
+      {
+        "command": "aiCoder.acceptAppliedChange",
+        "title": "AI Coder: Accept Applied Change"
+      },
+      {
+        "command": "aiCoder.rejectAppliedChange",
+        "title": "AI Coder: Reject Applied Change"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "compile-webview": "npm --prefix webview-ui run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "axios": "^1.7.0"
+  }
+}
+

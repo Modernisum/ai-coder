@@ -1,0 +1,62 @@
+.ai-coder-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font-family: var(--vscode-font-family);
+  color: var(--vscode-foreground);
+  background-color: var(--vscode-editor-background);
+}
+
+.ai-coder-header {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-weight: 600;
+}
+
+.ai-coder-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  font-size: 0.85rem;
+}
+
+.msg {
+  margin-bottom: 6px;
+  white-space: pre-wrap;
+}
+
+.msg-user {
+  color: var(--vscode-debugTokenExpression-name);
+}
+
+.msg-assistant {
+  color: var(--vscode-editor-foreground);
+}
+
+.msg-status {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.ai-coder-input-row {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-top: 1px solid var(--vscode-panel-border);
+}
+
+#chat-input {
+  flex: 1;
+  resize: vertical;
+}
+
+button {
+  padding: 4px 10px;
+}
+
+.ai-coder-apply-btn {
+  margin: 4px 6px 8px;
+  align-self: flex-start;
+  font-size: 0.8rem;
+}
+

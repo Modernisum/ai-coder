@@ -1,0 +1,51 @@
+﻿git : remote: error: 
+Trace: 20eb9f216f85b37b
+20ccda93418af427442ce67
+36995ec28f1eb865bb97fe8
+bf        
+At line:1 char:1
++ git push -u origin 
+main 2> push_error.txt
++ ~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo     
+         : NotSpecifi  
+  ed: (remote: error   
+ : ...97fe8bf          
+  :String) [], Rem    
+oteException
+    + FullyQualifiedEr 
+   rorId : NativeComm  
+  andError
+ 
+remote: error: See 
+https://gh.io/lfs for 
+more information.      
+  
+remote: error: File ai-
+coder-backend/.fastembe
+d_cache/models--Xenova-
+-bge-small-en-v1.5/blob
+s/828e1496d7fabb79cfa4d
+cd84fa38625c0d3d21da474
+a00f08db0f559940cf35 
+is 126.93 MB; this 
+exceeds GitHub's file 
+size limit of 100.00 
+MB        
+remote: error: GH001: 
+Large files detected. 
+You may want to try 
+Git Large File Storage 
+- https://git-lfs.githu
+b.com.        
+To https://github.com/M
+odernisum/ai-coder.git
+ ! [remote rejected] 
+main -> main 
+(pre-receive hook 
+declined)
+error: failed to push 
+some refs to 'https://g
+ithub.com/Modernisum/ai
+-coder.git'

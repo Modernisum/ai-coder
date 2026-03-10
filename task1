@@ -1,0 +1,89 @@
+# Phase 1: AI IDE Backend Foundation
+
+## 1. PostgreSQL + pgvector Setup
+- [x] SQLx migration SQL written with all 3 tables
+  - [x] `projects` table migration
+  - [x] `documents` table migration (with `file_hash` for SHA-256 diff guard)
+  - [x] [chunks](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/parser.rs#44-100) table (with `embedding vector(384)` & `fts_vector TSVECTOR`)
+  - [x] HNSW index on `embedding` column
+  - [x] GIN index on `fts_vector` column
+  - [x] Auto-trigger to compute `fts_vector` on INSERT/UPDATE
+- [x] Create `ai_coder` PostgreSQL database (Recovered password: `1234`)
+- [ ] Run `cargo sqlx migrate run` (Currently verifying via `cargo run`)
+
+## 2. Redis Setup
+- [x] `deadpool-redis` pool configured ([src/db/redis_client.rs](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/db/redis_client.rs))
+- [x] Active state Hash: `workspace:{project_id}:active_state` (set on every chat call)
+- [x] Chat History List: `user:{user_id}:chat:{session_id}` (LPUSH + LTRIM to 20 msgs)
+- [x] Rate Limiting: `ratelimit:user:{user_id}` counter with 1-hour window
+- [x] 24-hour TTL on all keys via `EXPIRE`
+
+## 3. Rust Axum Server Initialization
+- [x] Cargo project created (`ai-coder-backend/`)
+- [x] Directory structure: `src/db/`, `src/routes/`, `src/handlers/`, `src/models/`
+- [x] [AppState](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/db/mod.rs#12-17) with `Arc<PgPool>` + `Arc<RedisPool>` via `.with_state()`
+- [x] CORS: `tower-http` CorsLayer (allow all origins in dev)
+- [x] `cargo check` passes ✅
+- [x] Endpoint stubs implemented:
+  - [x] `POST /api/init-workspace` — upserts project in DB
+  - [x] `POST /api/sync-file` — SHA-256 hash check + document upsert
+  - [x] `POST /api/chat` — Redis state + history + rate limiting wired
+  - [x] `GET /ws/stream` — WebSocket upgrade handler ready
+
+# Phase 2: Micro-Level Deep Dive
+
+## 4. File System Scanner (The Intelligent Crawler)
+- [x] Add `ignore` crate and setup `WalkBuilder`
+- [x] Implement asynchronous directory crawling (`tokio::fs`)
+- [x] Integrate SHA-256 hashing to skip unchanged files
+
+## 5. AST Parsing via Tree-sitter (The Semantic Engine)
+- [x] Add `tree-sitter`, `tree-sitter-rust`, `tree-sitter-typescript`, `tree-sitter-python` crates
+- [x] Write language-specific S-Expression queries (e.g., [(function_item) @chunk](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/handlers/mod.rs#372-410))
+- [x] Prepend contextual metadata (`File: {path} | Lines: {start}-{end}\n`) to chunks
+
+## 6. Embedding Generation (Text to Math)
+- [x] Add `fastembed` crate for local ONNX-based embeddings
+- [x] Initialize BGE-small-en-v1.5 or `nomic-embed-text` local model
+- [x] Implement 32-64 chunk batch processing for high throughput
+- [x] Ensure output embeddings are floating-point arrays of length 384 (normalized)
+
+## 7. Postgres Upsert & Worker Queue
+- [x] Setup `tokio::sync::mpsc` channel for indexing jobs
+- [x] Spawn 4-8 parallel consumer workers for parsing/embedding
+- [x] Wrap Postgres insertion in transactional `tx` (`ON CONFLICT` delete/insert chunks)
+
+# Phase 4: The Context Engine (Secret Sauce)
+
+## 8. Hybrid Search & RRF (The Ultimate Search Engine)
+- [x] Write `tokio::join!` logic for concurrent vector (pgvector) and keyword (BM25) queries
+- [x] Implement Reciprocal Rank Fusion (RRF) algorithm to combine query scores
+- [x] Filter to absolute top 5 best context chunks
+
+## 9. Graph & Import Resolution (The Invisible Context)
+- [x] Implement Dependency Extraction (`use`/[import](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/context_engine.rs#182-246) identification)
+- [x] Create Pre-fetching Definitions logic from Postgres for fetched imports
+
+## 10. The Context Packer (Token Budgeting Algorithm)
+- [x] Add `tiktoken-rs` for precise LLM token counting in Rust
+- [x] Implement priority `while` loop bucket allocation (System -> Editor -> Chat -> Context)
+- [x] Assemble safe, high-information-density Prompt payload under 80,000 token limit
+
+# Phase 5: The Agentic Tools (The Final Phase)
+
+## 11. Function Calling (The Agent's Toolkit)
+- [x] Define Rust endpoints and JSON schemas for LLM tool invocation
+- [x] Implement [read_file](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/agent.rs#80-98), `search_codebase`, [edit_file](file:///c:/Users/ok/modernisum/ai%20coder/ai-coder-backend/src/agent.rs#99-132), and `run_terminal_command` tools
+- [x] Parse JSON tool requests from AI and route execution safely
+
+## 12. The ReAct Loop (Think -> Act -> Observe)
+- [x] Implement Multi-Turn loop in `/api/chat` (Max ~5 iterations)
+- [x] Inject tool output back into context payload and re-prompt automatically
+
+## 13. FIM (Fill-In-the-Middle) Autocomplete
+- [x] Implement `POST /api/fim` endpoint for 100-200ms latency "Ghost Text"
+- [x] Structure prompt matching Prefix + Cursor + Suffix block (No Postgres lookup)
+
+## 14. Streaming & The "Diff" Execution
+- [x] Refactor `/api/chat` to use `axum::response::sse::Event` for true token-by-token streaming
+- [x] Stream AI output to frontend incrementally without buffering
